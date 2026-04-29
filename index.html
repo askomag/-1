@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>PRO MAX Web App</title>
+<style>
+body{font-family:Arial;background:#f3f4f6;padding:20px}
+.card{background:#fff;padding:20px;border-radius:12px;margin-bottom:20px}
+select,input{padding:6px;margin:4px}
+table{width:100%;border-collapse:collapse}
+th,td{border-bottom:1px solid #ddd;padding:6px;text-align:center}
+.good{background:#bbf7d0}
+bad{background:#fecaca}
+</style>
+</head>
+<body>
+
+<h2>📊 Мониторинг цен (онлайн)</h2>
+
+<div class="card">
+<select id="manager">
+<option>Стас</option>
+<option>Оля</option>
+<option>Ильяс</option>
+<option>Игорь</option>
+</select>
+<input id="project" placeholder="Проект">
+<input id="model" placeholder="Модель">
+<input id="our" type="number" placeholder="Наша">
+<input id="c1" type="number" placeholder="К1">
+<input id="c2" type="number" placeholder="К2">
+<input id="c3" type="number" placeholder="К3">
+<button onclick="save()">Сохранить</button>
+</div>
+
+<div class="card">
+<table>
+<thead>
+<tr>
+<th>Менеджер</th>
+<th>Проект</th>
+<th>Модель</th>
+<th>Наша</th>
+<th>Min</th>
+<th>Diff %</th>
+</tr>
+</thead>
+<tbody id="tbl"></tbody>
+</table>
+</div>
+
+<script>
+const API_URL="https://script.google.com/macros/s/AKfycbx7-zcFimHC8N08QIRcYpyE8muQ78XrPp4UbUznXEk8JsXLFw8rzT6JYWEkWFvDCd25vA/exec";
+
+async function load(){
+let res=await fetch(API_URL);
+let data=await res.json();
+render(data);
+}
+
+function calc(r){
+let comps=[r.c1,r.c2,r.c3].filter(x=>x>0);
+if(!comps.length) return {min:"",diff:""}
+let min=Math.min(...comps);
+let diff=((r.our-min)/min*100).toFixed(1);
+return{min,diff};
+}
+
+function render(data){
+let t=document.getElementById('tbl');
+t.innerHTML="";
+data.forEach(r=>{
+let c=calc(r);
+let cls=c.diff>5?'bad':c.diff<-5?'good':'';
+let tr=document.createElement('tr');
+tr.innerHTML=`
+<td>${r.manager}</td>
+<td>${r.project}</td>
+<td>${r.model}</td>
+<td>${r.our}</td>
+<td>${c.min}</td>
+<td class="${cls}">${c.diff}</td>
+`;
+t.appendChild(tr);
+});
+}
+
+async function save(){
+let payload={
+manager:manager.value,
+project:project.value,
+model:model.value,
+our:+our.value,
+c1:+c1.value,
+c2:+c2.value,
+c3:+c3.value
+};
+await fetch(API_URL,{method:'POST',body:JSON.stringify(payload)});
+load();
+}
+
+load();
+setInterval(load,10000);
+</script>
+
+</body>
+</html>
